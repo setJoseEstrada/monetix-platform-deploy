@@ -1,14 +1,12 @@
 # Migración de la base de settlement ANTES del rollout (ServiceAccount propia: solo este Job
-# puede leer la contraseña del migrador). Con Argo CD es un hook PreSync.
+# puede leer la contraseña del migrador). ALTERNATIVA al initContainer: si se usa, quita el
+# initContainer del Deployment y aplica este Job antes del rollout:
+#   kubectl apply -f job-migrate.yaml && kubectl wait --for=condition=complete job/monetix-worker-settlement-migrate -n payments --timeout=300s
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: monetix-worker-settlement-migrate
   namespace: payments
-  annotations:
-    # Argo CD lo corre ANTES de sincronizar el Deployment; si falla, no despliega.
-    argocd.argoproj.io/hook: PreSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   backoffLimit: 1
   ttlSecondsAfterFinished: 3600

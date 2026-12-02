@@ -1,14 +1,7 @@
-# Namespaces de pagos (uno por ambiente). Pod Security "restricted": nada privilegiado ni como root.
+# Namespaces de pagos (producción). Pod Security "restricted": nada privilegiado ni como root.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: payments
-  labels:
-    pod-security.kubernetes.io/enforce: restricted
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: payments-qa
   labels:
     pod-security.kubernetes.io/enforce: restricted

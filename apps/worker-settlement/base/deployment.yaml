@@ -28,6 +28,25 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: ScheduleAnyway
           labelSelector: { matchLabels: { app: monetix-worker-settlement } }
+      # ---- MIGRACIÓN AL ARRANCAR EL POD (igual que la API) ----
+      # Corre ANTES que el worker. Si falla, el pod no arranca y el rollout se detiene
+      # (las réplicas anteriores siguen consumiendo). El advisory lock evita que dos réplicas migren a la vez.
+      # Compromiso: comparte ServiceAccount con el worker, así que su rol puede leer el secreto del migrador.
+      # Para separación total de credenciales: optional/job-migrate.yaml (ServiceAccount propia).
+      initContainers:
+        - name: migrate
+          image: monetix-worker-settlement
+          args: ["migrate"]
+          envFrom: [{ configMapRef: { name: monetix-worker-settlement-config } }]
+          env:
+            - { name: AWS_MIGRATION_SECRET_ID, value: "monetix/worker-settlement/production/migrator" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
       containers:
         - name: worker
           image: monetix-worker-settlement

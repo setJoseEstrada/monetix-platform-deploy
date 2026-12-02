@@ -1,0 +1,44 @@
+# Valida los manifiestos en cada PR hacia main (y al hacer merge). No toca ningún clúster:
+# el despliegue lo hace Argo CD leyendo main.
+name: validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir cada ambiente con Kustomize y validar contra Kubernetes 1.30
+        run: |
+          set -euo pipefail
+          for dir in platform apps/*/overlays/*; do
+            echo "::group::$dir"
+            kubectl kustomize "$dir" > rendered.yaml
+            docker run --rm -v "$PWD/rendered.yaml:/r.yaml:ro" ghcr.io/yannh/kubeconform:v0.6.7 \
+              -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0 /r.yaml
+            echo "::endgroup::"
+          done
+      - name: Validar las aplicaciones de Argo CD (esquemas de CRDs)
+        run: |
+          docker run --rm -v "$PWD/argocd:/a:ro" ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' /a
+      - name: JSON de IAM bien formado
+        run: for f in aws/*/*.json; do python3 -m json.tool "$f" > /dev/null && echo "ok $f"; done
+  secrets-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Gitleaks (historial completo)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner --verbose

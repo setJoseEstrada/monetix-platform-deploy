@@ -1,0 +1,12 @@
+# Base: lo común a todos los ambientes. Cada overlay fija imagen, réplicas y valores propios.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - serviceaccount.yaml
+  - configmap.yaml
+  - deployment-api.yaml
+  - service.yaml
+  - ingress.yaml
+  - autoscaling.yaml
+labels:
+  - pairs: { app.kubernetes.io/part-of: monetix-payments }

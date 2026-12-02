@@ -1,0 +1,6 @@
+.DS_Store
+*.log
+# Nunca: kubeconfig, secretos renderizados ni .env
+kubeconfig*
+*.secret.yaml
+.env

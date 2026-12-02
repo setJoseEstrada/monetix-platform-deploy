@@ -1,0 +1,10 @@
+# PRODUCCIÓN. El CD de monetix-ms-payment-links solo cambia `newTag` (con un PR a este repo).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payments
+resources:
+  - ../../base
+images:
+  - name: ms-payment-links
+    newName: 123456789012.dkr.ecr.us-east-1.amazonaws.com/ms-payment-links   # FICTICIO
+    newTag: "0000000"        # commit de la imagen; lo actualiza el CD del servicio

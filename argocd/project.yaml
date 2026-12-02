@@ -1,0 +1,15 @@
+# Proyecto de Argo CD: solo puede leer ESTE repo y desplegar en los namespaces de pagos.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monetix-payments
+  namespace: argocd
+spec:
+  description: Servicios de pagos de Monetix
+  sourceRepos:
+    - https://github.com/setJoseEstrada/monetix-platform-deploy.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: payments }
+    - { server: https://kubernetes.default.svc, namespace: payments-qa }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }

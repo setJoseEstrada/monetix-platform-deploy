@@ -1,0 +1,31 @@
+# QA: misma base, menos réplicas, otro dominio, otros endpoints y secretos.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payments-qa
+resources:
+  - ../../base
+images:
+  - name: ms-payment-links
+    newName: 123456789012.dkr.ecr.us-east-1.amazonaws.com/ms-payment-links   # FICTICIO
+    newTag: "0000000"
+patches:
+  - target: { kind: Deployment, name: ms-payment-links-api }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  - target: { kind: HorizontalPodAutoscaler, name: ms-payment-links-api }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+      - { op: replace, path: /spec/maxReplicas, value: 3 }
+  - target: { kind: PodDisruptionBudget }
+    patch: |
+      - { op: replace, path: /spec/minAvailable, value: 0 }
+  - target: { kind: Ingress, name: ms-payment-links }
+    patch: |
+      - { op: replace, path: /spec/rules/0/host, value: api.qa.payments.monetix.example }
+      - { op: replace, path: /metadata/annotations/alb.ingress.kubernetes.io~1group.name, value: monetix-payments-qa }
+  - target: { kind: ConfigMap, name: ms-payment-links-config }
+    patch: |
+      - { op: replace, path: /data/AWS_SECRET_ID, value: monetix/ms-payment-links/qa }
+      - { op: replace, path: /data/DB_HOST, value: monetix-qa.proxy-xxxxxxxx.us-east-1.rds.amazonaws.com }
+      - { op: replace, path: /data/DB_MIGRATION_HOST, value: monetix-qa.xxxxxxxx.us-east-1.rds.amazonaws.com }
+      - { op: replace, path: /data/PAYMENT_LINK_BASE_URL, value: https://pay.qa.monetix.example/l }

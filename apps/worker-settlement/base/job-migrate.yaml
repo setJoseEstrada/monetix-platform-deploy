@@ -1,0 +1,27 @@
+# Migración de la base de settlement ANTES del rollout (ServiceAccount propia: solo este Job
+# puede leer la contraseña del migrador). Con Argo CD es un hook PreSync.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: monetix-worker-settlement-migrate
+  namespace: payments
+  annotations:
+    # Argo CD lo corre ANTES de sincronizar el Deployment; si falla, no despliega.
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      serviceAccountName: monetix-worker-settlement-migrator
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: monetix-worker-settlement
+          args: ["migrate"]
+          envFrom: [{ configMapRef: { name: monetix-worker-settlement-config } }]
+          env:
+            - { name: AWS_MIGRATION_SECRET_ID, value: "monetix/worker-settlement/production/migrator" }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }

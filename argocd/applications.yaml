@@ -1,0 +1,91 @@
+# Una Application por servicio y ambiente. Argo CD compara el clúster con este repo y aplica la diferencia.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monetix-platform
+  namespace: argocd
+spec:
+  project: monetix-payments
+  source:
+    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
+    targetRevision: main          # solo lo que pasó por PR y CI
+    path: platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
+    syncOptions: [CreateNamespace=false]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payment-links-qa
+  namespace: argocd
+spec:
+  project: monetix-payments
+  source:
+    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
+    targetRevision: main          # solo lo que pasó por PR y CI
+    path: apps/payment-links/overlays/qa
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments-qa
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
+    syncOptions: [CreateNamespace=false]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: worker-settlement-qa
+  namespace: argocd
+spec:
+  project: monetix-payments
+  source:
+    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
+    targetRevision: main          # solo lo que pasó por PR y CI
+    path: apps/worker-settlement/overlays/qa
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments-qa
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
+    syncOptions: [CreateNamespace=false]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payment-links-production
+  namespace: argocd
+spec:
+  project: monetix-payments
+  source:
+    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
+    targetRevision: main          # solo lo que pasó por PR y CI
+    path: apps/payment-links/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
+    syncOptions: [CreateNamespace=false]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: worker-settlement-production
+  namespace: argocd
+spec:
+  project: monetix-payments
+  source:
+    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
+    targetRevision: main          # solo lo que pasó por PR y CI
+    path: apps/worker-settlement/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
+    syncOptions: [CreateNamespace=false]

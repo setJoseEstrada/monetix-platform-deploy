@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - serviceaccount.yaml
   - configmap.yaml
-  - job-migrate.yaml        # hook PreSync de Argo CD: migra antes del rollout
   - deployment.yaml
   - service-ingress.yaml
 labels:

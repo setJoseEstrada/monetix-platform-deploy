@@ -10,6 +10,5 @@ spec:
     - https://github.com/setJoseEstrada/monetix-platform-deploy.git
   destinations:
     - { server: https://kubernetes.default.svc, namespace: payments }
-    - { server: https://kubernetes.default.svc, namespace: payments-qa }
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }

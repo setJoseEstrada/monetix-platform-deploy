@@ -21,42 +21,6 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: payment-links-qa
-  namespace: argocd
-spec:
-  project: monetix-payments
-  source:
-    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
-    targetRevision: main          # solo lo que pasó por PR y CI
-    path: apps/payment-links/overlays/qa
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: payments-qa
-  syncPolicy:
-    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
-    syncOptions: [CreateNamespace=false]
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: worker-settlement-qa
-  namespace: argocd
-spec:
-  project: monetix-payments
-  source:
-    repoURL: https://github.com/setJoseEstrada/monetix-platform-deploy.git
-    targetRevision: main          # solo lo que pasó por PR y CI
-    path: apps/worker-settlement/overlays/qa
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: payments-qa
-  syncPolicy:
-    automated: { prune: true, selfHeal: true }   # selfHeal: si alguien cambia algo a mano, se revierte al repo
-    syncOptions: [CreateNamespace=false]
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
   name: payment-links-production
   namespace: argocd
 spec:

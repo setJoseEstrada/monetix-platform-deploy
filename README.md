@@ -17,7 +17,7 @@ PR → main ─► CI: pruebas, imagen, Trivy
              └─ sube imagen a ECR (tag = commit)
              └─ abre PR aquí: newTag = <commit> ─► CI: kustomize + kubeconform
                                                    aprobación y merge a main ─► Argo CD detecta el cambio
-                                                                                y sincroniza (PreSync: migraciones)
+                                                                                y sincroniza (initContainer: migraciones)
 ```
 
 - **El estado deseado es git.** Argo CD compara el clúster con `main` y aplica la diferencia. Si alguien cambia algo a mano, lo revierte (`selfHeal`).
@@ -28,22 +28,24 @@ PR → main ─► CI: pruebas, imagen, Trivy
 ## Estructura
 
 ```
-platform/                     namespaces (payments, payments-qa) con Pod Security "restricted"
+platform/                     namespace payments con Pod Security "restricted"
 apps/
   payment-links/
     base/                     Deployment (initContainer migrate), Service, Ingress (ALB+WAF+TLS), HPA, PDB, ConfigMap, ServiceAccounts
-    overlays/qa/              1 réplica, dominio y endpoints de QA
     overlays/production/      3–12 réplicas (HPA), dominio de producción
     optional/job-migrate.yaml migración como Job aparte (alternativa al initContainer)
   worker-settlement/
-    base/                     Deployment (≤ particiones), Job de migración (hook PreSync), Ingress /v1/merchants/me, PDB
-    overlays/qa · production
+    base/                     Deployment (initContainer migrate, ≤ particiones), Service, Ingress /v1/merchants/me, PDB
+    overlays/production/      imagen de producción
+    optional/job-migrate.yaml migración como Job aparte (alternativa al initContainer)
 argocd/                       AppProject y una Application por servicio y ambiente
 aws/<servicio>/               política IAM del pod, trust de Pod Identity y de GitHub OIDC, forma del secreto
 db/<servicio>/                roles de PostgreSQL (los ejecuta infraestructura una vez)
 ```
 
-Cada ambiente es **base + overlay** con Kustomize: la base es común y el overlay solo declara lo que cambia (imagen, réplicas, dominio, endpoints, secreto).
+Hoy hay **un ambiente: producción**. La estructura **base + overlay** de Kustomize ya deja el lugar para agregar otro (por ejemplo `overlays/qa/`) declarando solo lo que cambia: imagen, réplicas, dominio, endpoints y secreto.
+
+**Migraciones:** los dos servicios migran igual, con un **initContainer** `migrate` que corre antes que la app en cada pod (con advisory lock). Si falla, el pod no arranca y las réplicas anteriores siguen activas.
 
 ## Comandos
 
@@ -64,7 +66,7 @@ kustomize edit set image ms-payment-links=123456789012.dkr.ecr.us-east-1.amazona
 ## CI de este repo
 
 `.github/workflows/validate.yml`, en cada PR hacia `main`:
-1. `kubectl kustomize` de cada ambiente y **kubeconform** contra los esquemas de Kubernetes 1.30.
+1. `kubectl kustomize` de cada servicio y **kubeconform** contra los esquemas de Kubernetes 1.30.
 2. Las Applications de Argo CD contra el catálogo de esquemas de CRDs.
 3. JSON de IAM bien formado.
 4. **Gitleaks** sobre todo el historial.

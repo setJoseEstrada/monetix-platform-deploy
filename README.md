@@ -13,10 +13,10 @@ Repositorio de **despliegue (GitOps)** de los servicios de pagos de Monetix. Aqu
 
 ```
 repo del servicio                         este repo                              clúster EKS
-PR → main ─► CI: pruebas, imagen, Trivy     
-             └─ sube imagen a ECR (tag = commit)
-             └─ abre PR aquí: newTag = <commit> ─► CI: kustomize + kubeconform
-                                                   aprobación y merge a main ─► Argo CD detecta el cambio
+PR -> main -> CI: pruebas, imagen, Trivy     
+             +- sube imagen a ECR (tag = commit)
+             +- abre PR aquí: newTag = <commit> -> CI: kustomize + kubeconform
+                                                   aprobación y merge a main -> Argo CD detecta el cambio
                                                                                 y sincroniza (initContainer: migraciones)
 ```
 
